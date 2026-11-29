@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SERVO shop | Weekly stock review</title>
+<style>
+main{max-width:900px;margin:auto;padding:24px;font:16px/1.5 "Segoe UI",sans-serif;color:#153438}h1{line-height:1.15}fieldset,article{margin:18px 0;padding:18px;border:1px solid #9bb2ae;border-radius:8px}fieldset div{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}label{display:block}input,textarea{box-sizing:border-box;width:100%;padding:8px;font:inherit}button,a.action{padding:10px 16px;background:#124d49;color:white;border:0;border-radius:5px;font:inherit;cursor:pointer}textarea{height:112px}h2{font-size:20px}article{background:#e8f3ef}small{display:block}</style>
+<main><h1>Weekly oil stock review</h1><p>Independent Indian lubricant shop demo. All quantities and prices are examples. Review one grade and pack size at a time.</p>
+<form id="review"><fieldset><legend>Seven-day replenishment plan</legend><div>
+<label>Product and pack size<input id="sku" required maxlength="90" value="SERVO Tractor Oil 20W-40 · 5 L demo pack"></label>
+<label>Week starting<input id="week" type="date" required></label>
+<label>Advance bookings (packs)<input id="orders" value="10"></label>
+<label>Usable packs on shelf<input id="stock" value="8"></label>
+<label>Confirmed packs due before demand<input id="incoming" value="6"></label>
+<label>Safety stock (packs)<input id="buffer" value="4"></label>
+<label>Packs per supplier carton<input id="carton" value="4"></label>
+<label>Purchase cost per pack (INR)<input id="cost" value="1200"></label>
+</div></fieldset>
+<label>Weekly history, oldest first. Each line is advance bookings at the start of the week, then total requested packs including unfilled requests.
+<textarea id="history" required>2,8
+4,12
+3,10
+6,16
+5,14
+8,20
+4,12
+7,18
+6,16
+9,22
+8,20
+10,24</textarea></label>
+<button>Calculate stock review</button></form><article aria-live="polite" id="result"></article></main>
+<script src="planner.js"></script><script>
+const el=id=>document.getElementById(id);
+const keys=["orders","stock","incoming","buffer","carton","cost"];
+for(const key of keys){Object.assign(el(key),{type:"number",min:key==="carton"?"1":"0",max:"1000000",step:"1",required:true});}
+const today=new Date();el("week").value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+function calculate(event){
+ if(event)event.preventDefault();
+ const result=el("result");result.replaceChildren();
+ try{
+ const history=el("history").value.trim().split(/\r?\n/).map(line=>{
+ if(!/^\s*\d+\s*,\s*\d+\s*$/.test(line))throw Error("Each history line needs two whole numbers separated by a comma.");
+ const [orders,demand]=line.split(",").map(Number);
+ if(demand<orders)throw Error("Include booked packs in total requested packs.");
+ return {orders,demand};});
+ const input=Object.fromEntries(keys.map(k=>[k,el(k).valueAsNumber]));
+ const p=plan(history,input);
+ const title=document.createElement("h2");title.textContent=p.cartons?"Review "+p.cartons+" cartons ("+p.packs+" packs)":"Stock covers this week";result.append(title);
+ const summary=el("sku").value+" | "+el("week").value+" | Expected demand "+p.demand+" packs; shelf "+input.stock+"; confirmed inbound "+input.incoming+"; safety stock "+input.buffer+"; shortage "+p.gap+" packs. Suggested purchase "+p.packs+" packs for INR "+p.spend.toLocaleString("en-IN")+".";
+ const detail=document.createElement("p");detail.textContent=summary;result.append(detail);
+ const score=document.createElement("p");score.textContent="Forecast: "+p.method+". Average absolute error over the last four weeks: regression "+p.errors.regression.toFixed(2)+" packs, four-week average "+p.errors.average.toFixed(2)+" packs.";result.append(score);
+ if(p.cartons && location.pathname.endsWith(".do")){
+ const link=document.createElement("a");link.className="action";link.textContent="Open purchase review task";
+ // Use only fixed-format numbers and a safe SKU in ServiceNow encoded query defaults.
+ const sku=el("sku").value.replace(/[^a-zA-Z0-9 .()/-]/g," ").slice(0,90);
+ const note=summary.slice(summary.indexOf(" | ")).replace(/\^/g," ");
+ link.href="/task.do?sys_id=-1&sysparm_query="+encodeURIComponent("short_description=Review oil replenishment - "+sku+" - "+el("week").value+"^description="+sku+note);result.append(link);}
+ }catch(error){result.textContent=error.message;}
+}
+el("review").addEventListener("submit",calculate);
+el("review").addEventListener("input",()=>{el("result").textContent="Calculate again to update the review.";});
+calculate();
+</script></html>

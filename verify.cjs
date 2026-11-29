@@ -1,0 +1,31 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const {plan} = require("./planner.js");
+const html=fs.readFileSync(__dirname+"/index.html","utf8");
+const rows=html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1].split(/\r?\n/).map(line=>{const [orders,demand]=line.split(",").map(Number);return {orders,demand};});
+const inputs={orders:10,stock:8,incoming:6,buffer:4,carton:4,cost:1200};
+const example=plan(rows,inputs);
+assert.deepEqual([example.method,example.demand,example.gap,example.cartons,example.packs,example.spend],["regression",24,14,4,16,19200]);
+assert.equal(plan(rows,{...inputs,stock:30}).cartons,0);
+assert.equal(plan(rows,{...inputs,orders:11}).method,"average");
+assert.throws(()=>plan(rows,{...inputs,carton:0}));
+assert.throws(()=>plan(rows.slice(0,7),inputs));
+assert.equal(plan(rows.map(()=>({orders:5,demand:8})),inputs).method,"average");
+for(const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script);
+console.log(JSON.stringify(example,null,2));
+
+// ServiceNow strips line breaks from the UI Page srcdoc: prove the built page still works without them.
+const vm=require("node:vm");
+const unxml=t=>t.replace(/&#10;/g,"\n").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&");
+const jelly=unxml(fs.readFileSync(__dirname+"/servo-ui-page.xml","utf8").match(/<html>([\s\S]*?)<\/html>/)[1]);
+const flat=unxml(jelly.match(/srcdoc="([^"]*)"/)[1]).replace(/\r?\n/g," ");
+const scripts=[...flat.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+assert.equal(scripts.length,2);
+const ctx={}; vm.createContext(ctx); vm.runInContext(scripts[0]+";this.plan=plan;",ctx);
+assert.equal(typeof ctx.plan,"function","calculation must load with line breaks removed");
+new Function(scripts[1]);
+const sample=JSON.parse(scripts[1].match(/el\("history"\)\.value=("(?:[^"\\]|\\.)*")/)[1]);
+const flatRows=sample.trim().split(/\r?\n/).map(l=>{const [orders,demand]=l.split(",").map(Number);return {orders,demand};});
+assert.deepEqual(flatRows,rows,"ServiceNow sample history must equal the local demo history");
+assert.equal(ctx.plan(flatRows,inputs).spend,19200);
+console.log("PASS ServiceNow page works with line breaks stripped");
