@@ -8,7 +8,9 @@ Independent ServiceNow portfolio app for an illustrative Indian SERVO lubricant 
 
 **How it is built:** one Global UI Page (`u_servo_weekly_stock_review`) containing the HTML and JavaScript calculation, which runs in the browser. It has no custom table, so nothing is stored until the owner opens a native Task from the result. The Task holds a draft purchase review for a buyer to check.
 
-The owner reviews one SKU, pack size and seven-day window at a time. This tool answers two questions: how many supplier cartons would cover the week, and how much cash would they require? It assumes a replenishment can arrive before the shortage. For an earlier shortage, call the supplier to confirm timing before approving.
+The owner reviews one SKU, pack size and seven-day window at a time. This tool answers two questions: how 
+
+![SERVO Stock Planner infographic showing a four-carton order estimated at INR 19,200](exec-7e3977c8-d36b-4690-897d-a92882b31df2.png)many supplier cartons would cover the week, and how much cash would they require? It assumes a replenishment can arrive before the shortage. For an earlier shortage, call the supplier to confirm timing before approving.
 
 ## Try it locally
 Open index.html with planner.js in the same folder. The example calculates immediately. Change usable shelf stock from 8 to 30 and click Calculate stock review. The purchase suggestion drops to zero. Form edits are temporary. Record approved reviews in ServiceNow.
