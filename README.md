@@ -1,5 +1,7 @@
 # Weekly oil stock review
 
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Independent ServiceNow portfolio app for an illustrative Indian SERVO lubricant dealer.
 
 > **Not affiliated with or endorsed by Indian Oil Corporation.** SERVO is a trademark of Indian Oil Corporation Ltd; the brand and product grade are named only to make the example concrete. All prices, stock counts and sales history are invented.
